@@ -1,6 +1,6 @@
 # My Test App
 
-A simple Flutter application demonstrating basic mobile app functionality including user authentication, navigation, and CRUD-like list management.
+A simple Flutter application demonstrating basic mobile app functionality including user authentication, navigation, logout, and CRUD-like list management. Built with clean widget keys and semantics labels so it can be automated end-to-end with tools like **TestSprite**.
 
 ## Getting Started
 
@@ -16,6 +16,7 @@ For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
 
+---
 
 ## 📖 Overview
 
@@ -26,8 +27,9 @@ My Test App is a beginner-friendly Flutter application created to demonstrate:
 - Displaying a List
 - Adding Items
 - Deleting Items
+- User Logout
 
-The application is designed for learning Flutter, practicing UI automation testing, and understanding basic state management.
+The application is designed for learning Flutter, practicing UI automation testing (including AI-driven testing tools like TestSprite), and understanding basic state management.
 
 ---
 
@@ -40,6 +42,7 @@ The application allows users to:
 - Add new items.
 - Delete existing items.
 - Display an error message for invalid login attempts.
+- Logout and return to the Login screen with the session cleared.
 
 ---
 
@@ -141,6 +144,19 @@ When pressed:
 
 ---
 
+## 🚪 Logout
+
+The Items screen has a Logout button in the AppBar (top-right).
+
+When pressed:
+
+- The app clears the login form (email and password fields).
+- The user is navigated back to the Login screen.
+- The navigation stack is fully cleared, so pressing the device back button from the Login screen will not return to the Items page.
+- The in-memory item list (including any added or deleted items) is discarded, since storage is session-only. A fresh login will start with the original five default items.
+
+---
+
 # Screens
 
 ## Login Screen
@@ -154,12 +170,14 @@ Components
 
 Widget Keys
 
-| Widget | Key |
-|---------|-----|
-| Email Field | email_field |
-| Password Field | password_field |
-| Login Button | login_button |
-| Error Text | error_text |
+| Widget | Key | Semantics Label |
+|---------|-----|------------------|
+| Login Screen (Scaffold) | `login_screen` | — |
+| App Bar | `app_bar_login` | — |
+| Email Field | `email_field` | Email Input |
+| Password Field | `password_field` | Password Input |
+| Login Button | `login_button` | Login Button |
+| Error Text | `error_text` | — |
 
 ---
 
@@ -167,19 +185,27 @@ Widget Keys
 
 Components
 
+- App Bar with Logout button
 - New Item TextField
 - Add Button
 - ListView
-- Delete Button
+- Delete Button (per item)
 
 Widget Keys
 
-| Widget | Key |
-|---------|-----|
-| New Item Field | new_item_field |
-| Add Button | add_item_button |
-| Item Tile | item_i |
-| Delete Button | delete_button_i |
+| Widget | Key | Semantics Label |
+|---------|-----|------------------|
+| Items Screen (Scaffold) | `items_screen` | — |
+| App Bar | `app_bar_items` | — |
+| Logout Button | `logout_button` | Logout Button |
+| Add Item Row | `add_item_row` | — |
+| New Item Field | `new_item_field` | New Item Input |
+| Add Button | `add_item_button` | Add Item Button |
+| Items List | `items_list` | — |
+| Item Tile | `item_tile_i` (e.g. `item_tile_0`) | — |
+| Delete Button | `delete_button_i` (e.g. `delete_button_0`) | Delete Item Button i+1 |
+
+> `i` is the zero-based index of the item in the list at build time (e.g. the first item's tile is `item_tile_0` and its delete button is `delete_button_0`).
 
 ---
 
@@ -205,12 +231,14 @@ Items Page  Error Message
     ▼
 View Item List
     │
- ┌──┴─────────┐
- │            │
- ▼            ▼
-Add Item   Delete Item
- │            │
- └────Refresh List────┘
+ ┌──┴─────────┬─────────────┐
+ │            │             │
+ ▼            ▼             ▼
+Add Item   Delete Item   Logout
+ │            │             │
+ └───Refresh List───┘        ▼
+                        Back to Login Screen
+                        (form cleared, stack reset)
 ```
 
 ---
@@ -230,6 +258,13 @@ Add Item   Delete Item
 - Duplicate items are allowed.
 - Items exist only during the current application session.
 - Deleted items are removed immediately.
+
+## Logout
+
+- Logout is available only from the Items screen.
+- Logout clears the email and password fields on the Login screen.
+- Logout resets the navigation stack — the Login screen becomes the only screen in history.
+- Logging back in always starts with a fresh list of five default items (no persistence between sessions).
 
 ---
 
@@ -254,6 +289,12 @@ Add Item   Delete Item
 ### Delete Item
 
 - Remove selected item from the list.
+
+### Logout
+
+- User taps the Logout button on the Items screen.
+- System clears the login form fields.
+- System navigates back to the Login screen and clears navigation history.
 
 ---
 
@@ -309,21 +350,28 @@ flutter run
 
 ---
 
-# Future Improvements
+# 🧪 Testing with TestSprite
 
-- User Registration
-- Logout
-- Password Recovery
-- API Authentication
-- Local Database (Hive / SQLite)
-- Cloud Synchronization
-- Search Items
-- Edit Items
-- State Management (Provider, Riverpod, BLoC)
-- Unit Testing
-- Widget Testing
-- Integration Testing
-- Dark Mode
+This app is structured to make automated testing straightforward:
+
+- Every interactive widget (fields, buttons) has a stable `Key` that does not change between builds — use these as primary selectors instead of text or position.
+- Every button and input also has a `Semantics` label (see the tables above) — use these as a fallback selector when a testing tool prefers accessibility-tree lookups over widget keys.
+- Buttons wrap their icon/label in a `Tooltip` (e.g. "Login", "Add Item", "Delete Item", "Logout") for extra discoverability in tools that read tooltips.
+
+## Suggested Test Scenarios
+
+| ID | Scenario | Steps | Expected Result |
+|----|----------|-------|------------------|
+| TC-01 | Valid Login | Enter `test@example.com` / `123456`, tap `login_button` | Navigate to Items screen (`items_screen` visible) |
+| TC-02 | Invalid Login | Enter wrong email/password, tap `login_button` | `error_text` shows "Invalid email or password" |
+| TC-03 | Empty Field Validation | Leave email or password empty, tap `login_button` | Form validation error shown, no navigation |
+| TC-04 | Initial Items | Complete valid login | `items_list` shows 5 items ("Item 1"–"Item 5") |
+| TC-05 | Add Item | Type text into `new_item_field`, tap `add_item_button` | New item appended to bottom of `items_list`; field cleared |
+| TC-06 | Add Empty Item | Leave `new_item_field` empty, tap `add_item_button` | No item added, list unchanged |
+| TC-07 | Delete Item | Tap `delete_button_i` for any item | That item is removed immediately from `items_list` |
+| TC-08 | Logout | From Items screen, tap `logout_button` | Returns to `login_screen`; email/password fields are empty |
+| TC-09 | Logout then Back | After logout, attempt device back navigation | Cannot return to `items_screen` (navigation stack cleared) |
+| TC-10 | Re-login After Logout | After logout, login again with valid credentials | Items screen shows the original 5 default items (no leftover add/delete state) |
 
 ---
 
@@ -337,6 +385,25 @@ flutter run
 | AC-04 | Add Item | Item appears in list |
 | AC-05 | Empty Input | No item added |
 | AC-06 | Delete Item | Item removed immediately |
+| AC-07 | Logout | Return to Login screen with form cleared and navigation stack reset |
+
+---
+
+# Future Improvements
+
+- User Registration
+- Password Recovery
+- API Authentication
+- Local Database (Hive / SQLite)
+- Cloud Synchronization
+- Search Items
+- Edit Items
+- State Management (Provider, Riverpod, BLoC)
+- Unit Testing
+- Widget Testing
+- Integration Testing
+- Dark Mode
+- Logout confirmation dialog
 
 ---
 
